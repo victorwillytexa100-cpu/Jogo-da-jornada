@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#172554">
+<title>O Jogo da Jornada</title>
+<style>
+:root{--navy:#172554;--blue:#2563eb;--gold:#f5b942;--paper:#f5f7fb;--ink:#172033;--muted:#64748b;--green:#15803d;--red:#b91c1c}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#e8efff,#f8fafc 55%,#fff7e6);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);min-height:100vh}
+main{max-width:720px;margin:auto;padding:18px 14px 40px}.hero{background:var(--navy);color:white;padding:24px 20px;border-radius:24px;box-shadow:0 12px 30px #17255425;text-align:center}
+.hero .emoji{font-size:34px}.hero h1{margin:6px 0;font-size:27px}.hero p{margin:5px 0 0;color:#dbeafe}
+.panel{background:white;border:1px solid #e2e8f0;border-radius:20px;padding:18px;margin-top:15px;box-shadow:0 5px 18px #1725540c}
+h2{font-size:20px;margin:0 0 12px}h3{margin:0 0 8px;font-size:17px}.muted{color:var(--muted);font-size:14px}
+label{display:block;font-weight:650;font-size:14px;margin:12px 0 6px}input,select{width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:12px;font-size:16px;background:white;color:var(--ink)}
+button{border:0;border-radius:13px;padding:13px 16px;font-size:16px;font-weight:750;cursor:pointer}
+.primary{background:var(--blue);color:white;width:100%;margin-top:16px}.secondary{background:#eaf0ff;color:#1e40af}.soft{background:#f1f5f9;color:#334155}.gold{background:var(--gold);color:#3b2a05}
+.team-config{display:grid;grid-template-columns:1fr 1fr;gap:10px}.team-card{padding:12px;border:1px solid #e2e8f0;border-radius:14px;background:#fbfdff}.team-card input{margin-top:5px}
+.scoreboard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.score{border:2px solid #e2e8f0;border-radius:15px;padding:11px;background:white}.score.active{border-color:var(--blue);background:#eff6ff}.score .name{font-weight:800;display:flex;align-items:center;gap:7px}.dot{width:11px;height:11px;border-radius:50%;display:inline-block}.points{font-size:25px;font-weight:900;margin-top:4px}
+.turn{background:#eff6ff;border-radius:14px;padding:12px;font-weight:750;color:#1e40af}
+.question{font-size:19px;font-weight:800;line-height:1.35;margin:12px 0}.answers{display:grid;gap:9px}.answer{width:100%;text-align:left;background:#f1f5f9;color:#172033;border:2px solid transparent}.answer:disabled{opacity:1}.answer.correct{background:#dcfce7;border-color:#16a34a}.answer.wrong{background:#fee2e2;border-color:#dc2626}
+.feedback{font-weight:750;margin-top:12px;line-height:1.4}.hidden{display:none!important}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}.actions button{flex:1;min-width:125px}.tag{display:inline-block;border-radius:99px;padding:5px 10px;background:#fff1c2;color:#805600;font-weight:800;font-size:12px}
+
+.board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:12px}
+.board-cell{min-height:58px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;padding:5px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;font-size:12px;font-weight:800}
+.board-cell.start{background:#dbeafe;border-color:#60a5fa}
+.board-cell.finish{background:#fef3c7;border-color:#f59e0b}
+.pieces{display:flex;gap:3px;flex-wrap:wrap;justify-content:center;min-height:18px}
+.piece{width:13px;height:13px;border-radius:50%;border:2px solid white;box-shadow:0 0 0 1px #64748b;display:inline-block}
+.board-legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:#475569}
+.board-legend span{display:inline-flex;align-items:center;gap:5px}
+.footer{text-align:center;color:#64748b;font-size:12px;margin:18px 0}
+@media(max-width:430px){.team-config{grid-template-columns:1fr}.scoreboard{grid-template-columns:1fr 1fr}.hero h1{font-size:24px}}
+</style>
+</head>
+<body>
+<main>
+<header class="hero"><div class="emoji">🧭🎲</div><h1>O Jogo da Jornada</h1><p>Aprender, jogar e descobrir como cuidar melhor da nossa rotina.</p></header>
+
+<section class="panel" id="setup">
+<h2>👥 Monte as equipes</h2>
+<p class="muted">Escolha de 2 a 4 equipes. Cada uma joga na sua vez. O tabuleiro tem 10 casas de perguntas e 10 de desafios.</p>
+<label for="teamCount">Quantidade de equipes</label>
+<select id="teamCount"><option value="2">2 equipes</option><option value="3">3 equipes</option><option value="4">4 equipes</option></select>
+<div id="teamFields" class="team-config"></div>
+<label for="startingTeam">Qual equipe começa?</label>
+<select id="startingTeam"><option value="0">Equipe 1</option><option value="1">Equipe 2</option></select>
+<button class="primary" id="startBtn">Começar partida 🚀</button>
+</section>
+
+<section id="game" class="hidden">
+<div class="panel">
+<div class="turn" id="turnLabel"></div>
+<h2 style="margin-top:14px">🏆 Placar</h2>
+<div class="scoreboard" id="scoreboard"></div>
+<div class="actions"><button class="soft" id="resetBtn">Reiniciar partida</button></div>
+</div>
+<div class="panel">
+  <h2>🧩 Tabuleiro da Jornada</h2>
+  <p class="muted">São 20 casas: exatamente 10 de perguntas e 10 de desafios. Ao parar em uma casa, o jogo sorteia automaticamente a atividade correspondente.</p>
+  <div class="board" id="board"></div>
+  <div class="board-legend" id="boardLegend"></div>
+</div>
+
+<div class="panel" id="playPanel">
+<div class="tag" id="kindTag">PERGUNTA</div>
+<div class="question" id="prompt">Pronto?</div>
+<div id="answers" class="answers"></div>
+<div id="feedback" class="feedback"></div>
+<div id="afterAction" class="actions hidden"><button class="primary" id="nextBtn">Próxima equipe ➜</button></div>
+<div id="challengeActions" class="actions hidden">
+<button class="gold" id="doneChallenge">Desafio cumprido (+5)</button>
+<button class="soft" id="passChallenge">Passar</button>
+</div>
+<div id="diceBox" class="panel" style="margin-top:14px;background:#f8fafc">
+  <h3>🎲 Jogue o dado</h3>
+  <div id="diceFace" style="font-size:64px;text-align:center;line-height:1.2">⚀</div>
+  <p id="diceResult" class="muted" style="text-align:center">Clique para sortear de 1 a 6 e avançar no tabuleiro.</p>
+  <button class="gold" id="rollBtn" style="width:100%">Jogar dado</button>
+</div>
+<div id="drawActions" class="actions hidden"><button class="secondary" id="questionBtn">Sortear pergunta</button><button class="secondary" id="challengeBtn">Sortear desafio</button></div>
+</div>
+<div class="panel hidden" id="winnerPanel"><h2>🎉 Fim de jogo!</h2><p id="winnerText"></p><button class="primary" id="playAgain">Jogar novamente</button></div>
+</section>
+<p class="footer">O Jogo da Jornada • NaMoral</p>
+</main>
+<script>
+const questions = [
+["Para que serve a Roda da Vida?",["Comparar pessoas","Avaliar diferentes áreas da vida","Prever o futuro","Medir inteligência"],1,"Ela ajuda a perceber como estão diferentes áreas da nossa vida."],
+["Como avaliamos as áreas da Roda da Vida?",["De 1 a 5","De 0 a 100","De 0 a 10","Com verdadeiro ou falso"],2,"Cada área recebe uma nota de 0 a 10."],
+["Por que não devemos comparar nossa Roda da Vida com a dos outros?",["Todos têm a mesma rotina","Cada pessoa tem uma realidade diferente","A avaliação não importa","Ninguém tem dificuldades"],1,"Cada pessoa vive uma realidade e enfrenta desafios diferentes."],
+["O que são talentos pessoais?",["Só habilidades escolares","Coisas que aprendemos na escola","Habilidades e qualidades que podemos desenvolver","Características que nunca mudam"],2,"Talentos são habilidades e qualidades que podemos desenvolver."],
+["Como nossos talentos podem ajudar nas dificuldades?",["Fazendo os problemas sumirem","Ajudando a encontrar soluções","Evitando responsabilidades","Fazendo tudo pelos outros"],1,"Nossos talentos podem ser ferramentas para encontrar soluções."],
+["Qual destas é uma área da Roda da Vida?",["Saúde e disposição","Número de seguidores","Quantidade de curtidas","Popularidade"],0,"Saúde e disposição é uma das áreas importantes da vida."],
+["O que significa ter equilíbrio na vida?",["Dedicar todo o tempo aos estudos","Não ter responsabilidades","Cuidar de diferentes áreas da vida","Fazer somente o que gostamos"],2,"Equilíbrio é buscar cuidar de diferentes áreas, sem focar em apenas uma."],
+["Como o celular pode atrapalhar nossa rotina?",["Melhorando as notas sozinho","Causando distrações e tirando nosso foco","Organizando todas as tarefas","Eliminando responsabilidades"],1,"O uso sem controle pode causar distrações e tirar nosso foco."],
+["Por que devemos reconhecer nossas dificuldades?",["Para desistir delas","Para esconder nossos erros","Para entender o que precisamos melhorar","Para evitar desafios"],2,"Reconhecer uma dificuldade é o primeiro passo para pensar em como melhorar."],
+["O que significa retomar a própria obra?",["Desistir quando algo fica difícil","Esperar que outros resolvam tudo","Cumprir nossas responsabilidades e continuar fazendo nossa parte","Evitar qualquer esforço"],2,"É levantar, cumprir nossas responsabilidades e continuar fazendo nossa parte."]
+];
+const challenges = [
+"Fique 10 segundos sem rir enquanto alguém tenta fazer você rir.",
+"Imite alguém tentando estudar com muito sono.",
+"Fale três qualidades que uma pessoa pode ter.",
+"Faça uma mímica de alguém organizando a própria rotina.",
+"Tente ficar 15 segundos equilibrando-se em um pé só.",
+"Diga três coisas que podem tirar nosso foco.",
+"Imite alguém que está atrasado para a escola.",
+"Fale uma atitude que ajuda a cuidar da saúde.",
+"Faça uma propaganda de 10 segundos incentivando alguém a estudar.",
+"Cite três maneiras de aproveitar melhor o tempo."
+];
+const colors=["#2563eb","#e11d48","#16a34a","#9333ea"];
+let teams=[],current=0,usedQuestions=[],usedChallenges=[],roundDone=0,answered=false;
+const $=id=>document.getElementById(id);
+function renderTeamFields(){
+ const count=+$("teamCount").value; $("teamFields").innerHTML="";
+ for(let i=0;i<count;i++){
+  const card=document.createElement("div");card.className="team-card";
+  card.innerHTML=`<label>Equipe ${i+1}</label><input id="teamName${i}" maxlength="20" value="Equipe ${i+1}" aria-label="Nome da equipe ${i+1}">`;
+  $("teamFields").appendChild(card);
+ }
+ const starter=$("startingTeam"); const old=starter.value;
+ starter.innerHTML="";
+ for(let i=0;i<count;i++){const opt=document.createElement("option");opt.value=String(i);opt.textContent=`Equipe ${i+1}`;starter.appendChild(opt);}
+ starter.value=(Number(old)<count?old:"0");
+}
+$("teamCount").addEventListener("change",renderTeamFields);
+$("teamFields").addEventListener("input",()=>{
+ const starter=$("startingTeam");
+ [...starter.options].forEach((opt,i)=>{const name=$(`teamName${i}`)?.value.trim();opt.textContent=name||`Equipe ${i+1}`;});
+});
+renderTeamFields();
+function shufflePick(arr,used){if(used.length>=arr.length)used.length=0;let choices=arr.map((_,i)=>i).filter(i=>!used.includes(i));let pick=choices[Math.floor(Math.random()*choices.length)];used.push(pick);return arr[pick];}
+function startGame(){
+ const count=+$("teamCount").value;teams=[];
+ for(let i=0;i<count;i++){let name=$("teamName"+i).value.trim()||`Equipe ${i+1}`;teams.push({name,score:0,spaces:0,color:colors[i]});}
+ current=Math.min(Number($("startingTeam").value)||0,teams.length-1);usedQuestions=[];usedChallenges=[];roundDone=0;
+ $("setup").classList.add("hidden");$("game").classList.remove("hidden");$("winnerPanel").classList.add("hidden");
+ updateBoard();showTurn();$("drawActions").classList.add("hidden");$("diceBox").classList.remove("hidden");$("rollBtn").disabled=false;$("rollBtn").textContent="Jogar dado";$("diceFace").textContent="🎲";$("diceResult").textContent="Clique para sortear de 1 a 6 e avançar no tabuleiro.";$("afterAction").classList.add("hidden");$("challengeActions").classList.add("hidden");
+ $("prompt").textContent="Primeiro, jogue o dado. Depois escolha uma pergunta ou um desafio."; $("answers").innerHTML="";$("feedback").textContent="";$("diceBox").classList.remove("hidden");$("rollBtn").disabled=false;$("rollBtn").textContent="Jogar dado";$("diceFace").textContent="🎲";$("diceResult").textContent="Clique para sortear de 1 a 6 e avançar no tabuleiro.";
+}
+function updateBoard(){
+ $("scoreboard").innerHTML=teams.map((t,i)=>`<div class="score ${i===current?"active":""}"><div class="name"><span class="dot" style="background:${t.color}"></span>${escapeHTML(t.name)}</div><div class="points">${t.score} <small>pts</small></div><div class="muted">🏁 ${t.spaces||0} casas avançadas</div></div>`).join("");
+ $("turnLabel").textContent=`🎯 Vez de ${teams[current].name}`;
+ renderBoard();
+}
+function renderBoard(){
+ const total=20, board=$("board");
+ board.innerHTML="";
+ for(let n=0;n<=total;n++){
+  const cell=document.createElement("div");
+  const isQuestion=n>0 && n%2===1;
+  cell.className="board-cell"+(n===0?" start":"")+(n===total?" finish":"");
+  if(n>0 && n<total){cell.style.background=isQuestion?"#dbeafe":"#fef3c7";cell.style.borderColor=isQuestion?"#60a5fa":"#f59e0b";}
+  const number=document.createElement("span");
+  number.textContent=n===0?"INÍCIO":n===total?"CHEGADA":`Casa ${n}`;
+  const kind=document.createElement("small");
+  kind.textContent=n===0||n===total?"🏁":(isQuestion?"❓ Pergunta":"🎯 Desafio");
+  const pieces=document.createElement("div");pieces.className="pieces";
+  teams.forEach((team)=>{
+   if(Math.min(team.spaces||0,total)===n){
+    const piece=document.createElement("span");piece.className="piece";piece.style.background=team.color;piece.title=team.name;pieces.appendChild(piece);
+   }
+  });
+  cell.appendChild(number);cell.appendChild(kind);cell.appendChild(pieces);board.appendChild(cell);
+ }
+ $("boardLegend").innerHTML=teams.map(t=>`<span><i class="piece" style="background:${t.color}"></i>${escapeHTML(t.name)}</span>`).join("");
+}
+function escapeHTML(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function showTurn(){updateBoard();$("drawActions").classList.add("hidden");$("diceBox").classList.remove("hidden");$("rollBtn").disabled=false;$("rollBtn").textContent="Jogar dado";$("diceFace").textContent="🎲";$("diceResult").textContent="Clique para sortear de 1 a 6 e avançar no tabuleiro.";$("afterAction").classList.add("hidden");$("challengeActions").classList.add("hidden");$("answers").innerHTML="";$("feedback").textContent="";$("prompt").textContent="Primeiro, jogue o dado. Depois escolha uma pergunta ou um desafio.";answered=false;}
+function rollDice(){
+ const value=Math.floor(Math.random()*6)+1;
+ const faces=["","⚀","⚁","⚂","⚃","⚄","⚅"];
+ teams[current].spaces=Math.min(20,(teams[current].spaces||0)+value);
+ const landed=teams[current].spaces;
+ $("diceFace").textContent=faces[value];
+ $("diceResult").textContent=`Saiu ${value}! ${teams[current].name} avançou até a casa ${landed}.`;
+ $("rollBtn").disabled=true;$("rollBtn").textContent="Dado lançado ✓";
+ updateBoard();
+ if(landed>=20){$("diceResult").textContent+=" Chegou ao final do caminho!";$("kindTag").textContent="CHEGADA";$("prompt").textContent="A equipe chegou ao final do tabuleiro!";$("answers").innerHTML="";$("feedback").textContent="";finishTurn();return;}
+ if(landed%2===1){drawQuestion();$("feedback").textContent="Você caiu em uma casa de PERGUNTA!";}
+ else{drawChallenge();$("feedback").textContent="Você caiu em uma casa de DESAFIO!";}
+}
+function drawQuestion(){
+ $("diceBox").classList.add("hidden");
+ const q=shufflePick(questions,usedQuestions);answered=false;$("kindTag").textContent="PERGUNTA • VALE 10 PONTOS";$("prompt").textContent=q[0];$("answers").innerHTML="";$("feedback").textContent="";
+ q[1].forEach((a,i)=>{let b=document.createElement("button");b.className="answer";b.textContent=`${"ABCD"[i]}) ${a}`;b.onclick=()=>answerQuestion(i,q[2],q[3]);$("answers").appendChild(b);});
+ $("drawActions").classList.add("hidden");
+}
+function answerQuestion(choice,correct,explanation){
+ if(answered)return;answered=true;let buttons=[...$("answers").children];
+ buttons.forEach((b,i)=>{b.disabled=true;if(i===correct)b.classList.add("correct");else if(i===choice)b.classList.add("wrong");});
+ if(choice===correct){teams[current].score+=10;$("feedback").textContent="✅ Resposta certa! +10 pontos. "+explanation;}
+ else $("feedback").textContent="❌ Não foi dessa vez. A resposta certa está destacada. "+explanation;
+ finishTurn();
+}
+function drawChallenge(){
+ $("diceBox").classList.add("hidden");
+ let c=shufflePick(challenges,usedChallenges);$("kindTag").textContent="DESAFIO • VALE 5 PONTOS";$("prompt").textContent=c;$("answers").innerHTML="";$("feedback").textContent="A equipe pode tentar cumprir o desafio ou passar.";
+ $("drawActions").classList.add("hidden");$("challengeActions").classList.remove("hidden");
+}
+function challengeResult(done){
+ if(done){teams[current].score+=5;$("feedback").textContent="🎉 Desafio cumprido! +5 pontos.";}
+ else $("feedback").textContent="Desafio passado. Tudo bem, a vez continua.";
+ $("challengeActions").classList.add("hidden");finishTurn();
+}
+function finishTurn(){roundDone++;updateBoard();$("afterAction").classList.remove("hidden");$("drawActions").classList.add("hidden");}
+function nextTurn(){
+ if(roundDone>=teams.length*5){endGame();return;}
+ current=(current+1)%teams.length;showTurn();
+}
+function endGame(){
+ $("playPanel").classList.add("hidden");$("winnerPanel").classList.remove("hidden");
+ let max=Math.max(...teams.map(t=>t.score));let winners=teams.filter(t=>t.score===max).map(t=>t.name);
+ $("winnerText").textContent=winners.length>1?`Empate entre ${winners.join(" e ")} com ${max} pontos!`:`${winners[0]} venceu com ${max} pontos!`;
+}
+function reset(){if(!confirm("Quer reiniciar a partida e zerar os pontos?"))return;$("game").classList.add("hidden");$("playPanel").classList.remove("hidden");$("setup").classList.remove("hidden");}
+$("startBtn").onclick=startGame;$("rollBtn").onclick=rollDice;$("questionBtn").onclick=drawQuestion;$("challengeBtn").onclick=drawChallenge;$("doneChallenge").onclick=()=>challengeResult(true);$("passChallenge").onclick=()=>challengeResult(false);$("nextBtn").onclick=nextTurn;$("resetBtn").onclick=reset;$("playAgain").onclick=()=>{ $("playPanel").classList.remove("hidden");startGame();};
+</script>
+</body></html>
